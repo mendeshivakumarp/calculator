@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Interest Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0ebe3;
+      --surface: #e8e1d6;
+      --card: #fff;
+      --border: #d4c9b8;
+      --ink: #1a1208;
+      --muted: #7a6e5f;
+      --pink: #ff3d6e;
+      --violet: #6c2bd9;
+      --teal: #00c9a7;
+      --orange: #ff6b35;
+      --yellow: #ffd60a;
+      --radius: 20px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Bricolage Grotesque', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 20px 60px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob-1 { width: 420px; height: 420px; top: -100px; right: -80px; background: rgba(108,43,217,0.12); animation: blobFloat 14s ease-in-out infinite alternate; }
+    .blob-2 { width: 360px; height: 360px; bottom: -80px; left: -80px; background: rgba(255,61,110,0.1); animation: blobFloat 10s ease-in-out infinite alternate-reverse; }
+    .blob-3 { width: 280px; height: 280px; top: 40%; left: 55%; background: rgba(0,201,167,0.09); animation: blobFloat 8s ease-in-out infinite alternate; }
+    @keyframes blobFloat { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,25px) scale(1.08); } }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      position: relative;
+      z-index: 1;
+      animation: pageIn 0.7s cubic-bezier(0.22,1,0.36,1) both;
+    }
+    @keyframes pageIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+    header { margin-bottom: 32px; }
+    .header-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--violet);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 5px 14px 5px 10px;
+      border-radius: 100px;
+      margin-bottom: 16px;
+    }
+    .header-tag::before { content: '✦'; font-size: 10px; }
+
+    header h1 {
+      font-size: clamp(2.4rem, 7vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -2px;
+      color: var(--ink);
+    }
+    header h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--pink), var(--violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      margin-top: 10px;
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--yellow);
+      box-shadow: 0 4px 16px rgba(26,18,8,0.18);
+    }
+    .tab-btn:not(.active):hover { background: var(--border); color: var(--ink); }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 0 var(--border), 0 6px 24px rgba(26,18,8,0.05);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media(max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .prefix {
+      position: absolute; left: 13px;
+      font-family: 'DM Mono', monospace; font-size: 15px;
+      color: var(--violet); pointer-events: none; font-weight: 500;
+    }
+    .suffix {
+      position: absolute; right: 13px;
+      font-family: 'DM Mono', monospace; font-size: 13px;
+      color: var(--muted); pointer-events: none;
+    }
+
+    input[type=number], select {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      appearance: none;
+    }
+    input[type=number]:focus, select:focus {
+      border-color: var(--violet);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(108,43,217,0.12);
+    }
+    .has-prefix { padding-left: 32px; }
+    .has-suffix { padding-right: 42px; }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a6e5f' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 40px;
+      cursor: pointer;
+    }
+
+    .slider-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .slider-row { display: flex; justify-content: space-between; align-items: center; }
+    .slider-ends { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+    .slider-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      background: var(--violet);
+      padding: 3px 12px;
+      border-radius: 100px;
+      min-width: 52px;
+      text-align: center;
+    }
+    input[type=range] {
+      padding: 0; border: none; background: transparent;
+      box-shadow: none; height: 6px; cursor: pointer;
+      accent-color: var(--violet);
+    }
+    input[type=range]:focus { box-shadow: none; border-color: transparent; }
+
+    .calc-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--pink) 0%, var(--violet) 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Bricolage Grotesque', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 0 #7c1a50, 0 8px 20px rgba(255,61,110,0.25);
+      margin-top: 6px;
+    }
+    .calc-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #7c1a50, 0 12px 28px rgba(255,61,110,0.3);
+    }
+    .calc-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #7c1a50;
+    }
+
+    .results { display: none; }
+    .results.show { display: block; animation: popIn 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+    @keyframes popIn { from { opacity:0; transform: scale(0.96) translateY(16px); } to { opacity:1; transform: scale(1) translateY(0); } }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media(max-width:520px) { .results-grid { grid-template-columns: 1fr; } }
+
+    .result-tile {
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      border: 1.5px solid transparent;
+      transition: transform 0.2s;
+    }
+    .result-tile:hover { transform: translateY(-4px); }
+    .result-tile.principal { background: #f5f0ff; border-color: #d9c9ff; }
+    .result-tile.interest  { background: #fff0f4; border-color: #ffc9d4; }
+    .result-tile.total     { background: #edfff8; border-color: #b8f0da; }
+
+    .tile-icon { font-size: 22px; margin-bottom: 6px; }
+    .tile-label {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .tile-value { font-family: 'DM Mono', monospace; font-size: clamp(1rem, 2.5vw, 1.25rem); font-weight: 500; }
+    .result-tile.principal .tile-value { color: var(--violet); }
+    .result-tile.interest  .tile-value { color: var(--pink); }
+    .result-tile.total     .tile-value { color: #00a882; }
+
+    .bar-section { margin-bottom: 20px; }
+    .bar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .bar-header h3 { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .bar-track {
+      height: 48px; border-radius: 12px; overflow: hidden;
+      display: flex; border: 1.5px solid var(--border); background: var(--bg);
+    }
+    .bar-principal {
+      height: 100%;
+      background: linear-gradient(90deg, #8b52ff, #6c2bd9);
+      transition: width 0.9s cubic-bezier(0.34,1.56,0.64,1);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+      color: rgba(255,255,255,0.85); overflow: hidden; white-space: nowrap;
+    }
+    .bar-interest {
+      height: 100%;
+      background: linear-gradient(90deg, var(--pink), #ff7a9a);
+      transition: width 0.9s 0.1s cubic-bezier(0.34,1.56,0.64,1);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+      color: rgba(255,255,255,0.9); overflow: hidden; white-space: nowrap;
+    }
+    .legend { display: flex; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    .divider { height: 1.5px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 18px 0; }
+
+    .breakdown-toggle {
+      width: 100%; background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 12px; color: var(--muted);
+      font-family: 'Bricolage Grotesque', sans-serif; font-size: 13px; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase; padding: 11px;
+      cursor: pointer; transition: all 0.2s; margin-bottom: 10px;
+    }
+    .breakdown-toggle:hover { border-color: var(--violet); color: var(--violet); background: #f5f0ff; }
+
+    .breakdown { display: none; overflow-x: auto; border-radius: 12px; border: 1.5px solid var(--border); }
+    .breakdown.open { display: block; animation: fadeIn 0.3s ease both; }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    table { width: 100%; border-collapse: collapse; font-family: 'DM Mono', monospace; font-size: 13px; }
+    th {
+      text-align: left; padding: 11px 14px;
+      font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted); background: var(--bg); border-bottom: 1.5px solid var(--border);
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--surface); color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+    tr:nth-child(even) td { background: #fafafa; }
+    tr:hover td { background: #f5f0ff; }
+    td.teal { color: #00a882; font-weight: 500; }
+    td.pink { color: var(--pink); }
+
+    .reset-btn {
+      width: 100%; padding: 12px; background: transparent;
+      color: var(--muted); border: 1.5px solid var(--border); border-radius: 12px;
+      font-family: 'Bricolage Grotesque', sans-serif; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; margin-top: 10px;
+    }
+    .reset-btn:hover { color: var(--pink); border-color: var(--pink); background: #fff0f4; }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+<div class="container">
+  <header>
+    <div class="header-tag">Financial Tool</div>
+    <h1>Interest<br><em>Calculator</em></h1>
+    <p>Simple & Compound — watch your money grow over time.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('simple')">⚡ Simple Interest</button>
+    <button class="tab-btn" onclick="switchTab('compound')">📈 Compound Interest</button>
+  </div>
+
+  <div class="card">
+    <div class="form-grid">
+      <div class="field">
+        <label>Principal Amount</label>
+        <div class="input-wrap">
+          <span class="prefix">₹</span>
+          <input type="number" id="principal" class="has-prefix" placeholder="10000" min="0" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Annual Interest Rate</label>
+        <div class="slider-wrap">
+          <div class="slider-row">
+            <span class="slider-ends">0%</span>
+            <span class="slider-val" id="rateDisplay">8%</span>
+            <span class="slider-ends">30%</span>
+          </div>
+          <input type="range" id="rate" min="0" max="30" step="0.1" value="8"
+            oninput="document.getElementById('rateDisplay').textContent = this.value + '%'" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Time Period</label>
+        <div class="input-wrap">
+          <input type="number" id="time" class="has-suffix" placeholder="5" min="0" max="50" />
+          <span class="suffix" id="timeUnit">yrs</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Time Unit</label>
+        <select id="timeUnitSel" onchange="document.getElementById('timeUnit').textContent = this.value === 'months' ? 'mo' : 'yrs'">
+          <option value="years">Years</option>
+          <option value="months">Months</option>
+        </select>
+      </div>
+      <div class="field full" id="compoundFreqField" style="display:none;">
+        <label>Compounding Frequency</label>
+        <select id="compoundFreq">
+          <option value="1">Annually (1× / year)</option>
+          <option value="2">Semi-Annually (2× / year)</option>
+          <option value="4" selected>Quarterly (4× / year)</option>
+          <option value="12">Monthly (12× / year)</option>
+          <option value="365">Daily (365× / year)</option>
+        </select>
+      </div>
+    </div>
+    <button class="calc-btn" onclick="calculate()">Calculate Now →</button>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-grid">
+      <div class="result-tile principal">
+        <div class="tile-icon">🏦</div>
+        <div class="tile-label">Principal</div>
+        <div class="tile-value" id="resPrincipal">—</div>
+      </div>
+      <div class="result-tile interest">
+        <div class="tile-icon">💸</div>
+        <div class="tile-label">Interest Earned</div>
+        <div class="tile-value" id="resInterest">—</div>
+      </div>
+      <div class="result-tile total">
+        <div class="tile-icon">🎯</div>
+        <div class="tile-label">Total Amount</div>
+        <div class="tile-value" id="resTotal">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="bar-section">
+        <div class="bar-header"><h3>Composition Breakdown</h3></div>
+        <div class="bar-track">
+          <div class="bar-principal" id="barP" style="width:0%"></div>
+          <div class="bar-interest" id="barI" style="width:0%"></div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#6c2bd9"></div>Principal</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--pink)"></div>Interest</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <button class="breakdown-toggle" id="breakBtn" onclick="toggleBreakdown()">▸ Show Year-by-Year Breakdown</button>
+      <div class="breakdown" id="breakdown">
+        <table>
+          <thead><tr><th>Year</th><th>Opening Bal.</th><th>Interest</th><th>Closing Bal.</th></tr></thead>
+          <tbody id="breakdownBody"></tbody>
+        </table>
+      </div>
+      <button class="reset-btn" onclick="resetCalc()">↺ Reset Calculator</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let mode = 'simple';
+
+  function switchTab(tab) {
+    mode = tab;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', (i === 0 && tab === 'simple') || (i === 1 && tab === 'compound'));
+    });
+    document.getElementById('compoundFreqField').style.display = tab === 'compound' ? 'block' : 'none';
+    document.getElementById('results').classList.remove('show');
+  }
+
+  function fmt(val) {
+    return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function resetCalc() {
+    document.getElementById('principal').value = '';
+    document.getElementById('time').value = '';
+    document.getElementById('rate').value = 8;
+    document.getElementById('rateDisplay').textContent = '8%';
+    document.getElementById('barP').style.width = '0%';
+    document.getElementById('barI').style.width = '0%';
+    document.getElementById('results').classList.remove('show');
+  }
+
+  function calculate() {
+    const P = parseFloat(document.getElementById('principal').value);
+    const r = parseFloat(document.getElementById('rate').value);
+    const tRaw = parseFloat(document.getElementById('time').value);
+    const unit = document.getElementById('timeUnitSel').value;
+
+    if (!P || isNaN(P) || !tRaw || isNaN(tRaw) || P <= 0 || tRaw <= 0) {
+      alert('Please enter valid Principal and Time values.');
+      return;
+    }
+
+    const T = unit === 'months' ? tRaw / 12 : tRaw;
+    const years = Math.ceil(T);
+    let interest, total;
+
+    if (mode === 'simple') {
+      interest = (P * r * T) / 100;
+      total = P + interest;
+    } else {
+      const n = parseInt(document.getElementById('compoundFreq').value);
+      total = P * Math.pow(1 + r / (100 * n), n * T);
+      interest = total - P;
+    }
+
+    document.getElementById('resPrincipal').textContent = fmt(P);
+    document.getElementById('resInterest').textContent = fmt(interest);
+    document.getElementById('resTotal').textContent = fmt(total);
+
+    const pPct = (P / total) * 100;
+    const iPct = (interest / total) * 100;
+    setTimeout(() => {
+      const bp = document.getElementById('barP'), bi = document.getElementById('barI');
+      bp.style.width = pPct + '%'; bi.style.width = iPct + '%';
+      bp.textContent = pPct > 14 ? pPct.toFixed(1) + '%' : '';
+      bi.textContent = iPct > 10 ? iPct.toFixed(1) + '%' : '';
+    }, 60);
+
+    const tbody = document.getElementById('breakdownBody');
+    tbody.innerHTML = '';
+    const n = parseInt(document.getElementById('compoundFreq').value);
+    for (let y = 1; y <= Math.min(years, 50); y++) {
+      const t = Math.min(y, T), tPrev = Math.min(y - 1, T);
+      let close, open;
+      if (mode === 'simple') {
+        open  = P + (P * r * tPrev) / 100;
+        close = P + (P * r * t) / 100;
+      } else {
+        open  = P * Math.pow(1 + r / (100 * n), n * tPrev);
+        close = P * Math.pow(1 + r / (100 * n), n * t);
+      }
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${y}</td><td>${fmt(open)}</td><td class="pink">+${fmt(close-open)}</td><td class="teal">${fmt(close)}</td>`;
+      tbody.appendChild(row);
+    }
+
+    document.getElementById('breakdown').classList.remove('open');
+    document.getElementById('breakBtn').textContent = '▸ Show Year-by-Year Breakdown';
+
+    const resEl = document.getElementById('results');
+    resEl.classList.remove('show'); void resEl.offsetWidth; resEl.classList.add('show');
+    resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function toggleBreakdown() {
+    const bd = document.getElementById('breakdown'), btn = document.getElementById('breakBtn');
+    const open = bd.classList.toggle('open');
+    btn.textContent = open ? '▾ Hide Year-by-Year Breakdown' : '▸ Show Year-by-Year Breakdown';
+  }
+</script>
+</body>
+</html>
